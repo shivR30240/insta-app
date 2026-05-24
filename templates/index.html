@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>InstaLens — Instagram Media Analyzer</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #18181f;
+      --border: rgba(255,255,255,0.07);
+      --accent: #e8357a;
+      --accent2: #f5a623;
+      --accent3: #7b5ea7;
+      --text: #f0eef8;
+      --muted: #6b6880;
+      --success: #3dd68c;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(232,53,122,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 50% at 80% 80%, rgba(123,94,167,0.10) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 60% 40%, rgba(245,166,35,0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 60px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 56px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(232,53,122,0.15), rgba(123,94,167,0.15));
+      border: 1px solid rgba(232,53,122,0.25);
+      border-radius: 40px;
+      padding: 6px 16px 6px 8px;
+      margin-bottom: 24px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #fff 30%, rgba(232,53,122,0.9) 70%, var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 300;
+      line-height: 1.6;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    /* Input card */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.6s 0.15s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .input-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(232,53,122,0.5), rgba(123,94,167,0.5), transparent);
+    }
+
+    .input-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .url-input {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .url-input::placeholder { color: var(--muted); }
+
+    .url-input:focus {
+      border-color: rgba(232,53,122,0.5);
+      box-shadow: 0 0 0 3px rgba(232,53,122,0.08);
+    }
+
+    .analyze-btn {
+      background: linear-gradient(135deg, var(--accent), #c01f60);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 26px;
+      font-family: 'Syne', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 4px 20px rgba(232,53,122,0.35);
+    }
+
+    .analyze-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(232,53,122,0.5); }
+    .analyze-btn:active { transform: translateY(0); }
+    .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Loading state */
+    .loader {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 48px;
+      text-align: center;
+      animation: fadeUp 0.3s ease both;
+    }
+
+    .loader.visible { display: flex; }
+
+    .spinner-ring {
+      width: 48px; height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(232,53,122,0.15);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+
+    .loader-text {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .loader-step {
+      font-family: 'Syne', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Results */
+    #results { animation: fadeUp 0.5s ease both; }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      transition: transform 0.2s;
+    }
+
+    .result-card:hover { transform: translateY(-2px); }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    .card-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .icon-caption { background: rgba(61,214,140,0.15); }
+    .icon-reel { background: rgba(232,53,122,0.15); }
+    .icon-type { background: rgba(123,94,167,0.15); }
+
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card-body {
+      padding: 20px 24px;
+    }
+
+    .caption-text {
+      font-size: 0.95rem;
+      line-height: 1.75;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .type-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .badge-video {
+      background: rgba(232,53,122,0.12);
+      color: var(--accent);
+      border: 1px solid rgba(232,53,122,0.2);
+    }
+
+    .badge-image {
+      background: rgba(61,214,140,0.1);
+      color: var(--success);
+      border: 1px solid rgba(61,214,140,0.2);
+    }
+
+    .badge-carousel {
+      background: rgba(245,166,35,0.1);
+      color: var(--accent2);
+      border: 1px solid rgba(245,166,35,0.2);
+    }
+
+    .transcript-text {
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: var(--text);
+      font-style: italic;
+      font-weight: 300;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Error */
+    .error-card {
+      background: rgba(232,53,122,0.06);
+      border: 1px solid rgba(232,53,122,0.2);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .error-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+
+    .error-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .error-msg {
+      font-size: 0.9rem;
+      color: rgba(240,238,248,0.7);
+      line-height: 1.5;
+    }
+
+    /* Tips */
+    .tips {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-top: 24px;
+      animation: fadeUp 0.6s 0.3s ease both;
+    }
+
+    .tips-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .tips-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tips-list li {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+    }
+
+    .tips-list li::before {
+      content: '→';
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Animations */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Responsive */
+    @media (max-width: 520px) {
+      .input-row { flex-direction: column; }
+      .analyze-btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <header>
+      <div class="logo-badge">
+        <span class="logo-dot"></span>
+        Instagram Analyzer
+      </div>
+      <h1>InstaLens</h1>
+      <p class="subtitle">Paste any public Instagram post or Reel URL to extract captions and transcribe spoken audio into text.</p>
+    </header>
+
+    <div class="input-card">
+      <label class="input-label" for="urlInput">Instagram URL</label>
+      <div class="input-row">
+        <input
+          type="url"
+          id="urlInput"
+          class="url-input"
+          placeholder="https://www.instagram.com/reel/..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button class="analyze-btn" id="analyzeBtn" onclick="analyze()">
+          Analyze ↗
+        </button>
+      </div>
+    </div>
+
+    <!-- Loader -->
+    <div class="loader" id="loader">
+      <div class="spinner-ring"></div>
+      <div>
+        <div class="loader-step" id="loaderStep">Fetching post info...</div>
+        <div class="loader-text">This may take a moment for Reels</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results"></div>
+
+    <!-- Tips -->
+    <div class="tips">
+      <div class="tips-title">How to use</div>
+      <ul class="tips-list">
+        <li>Only <strong>public</strong> Instagram posts and Reels are supported.</li>
+        <li>Copy the URL directly from Instagram (browser or share button).</li>
+        <li>Reel transcription may take 30–60 seconds depending on length.</li>
+        <li>Posts without audio will show "(No speech detected)".</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const loader = document.getElementById('loader');
+    const loaderStep = document.getElementById('loaderStep');
+    const results = document.getElementById('results');
+
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') analyze();
+    });
+
+    async function analyze() {
+      const url = urlInput.value.trim();
+      if (!url) {
+        urlInput.focus();
+        urlInput.style.borderColor = 'rgba(232,53,122,0.6)';
+        setTimeout(() => urlInput.style.borderColor = '', 1200);
+        return;
+      }
+
+      // Reset UI
+      results.innerHTML = '';
+      loader.classList.add('visible');
+      analyzeBtn.disabled = true;
+      loaderStep.textContent = 'Fetching post info...';
+
+      // Animate loader step text
+      const steps = ['Fetching post info...', 'Downloading media...', 'Transcribing audio...', 'Finishing up...'];
+      let stepIdx = 0;
+      const stepTimer = setInterval(() => {
+        stepIdx = (stepIdx + 1) % steps.length;
+        loaderStep.textContent = steps[stepIdx];
+      }, 4000);
+
+      try {
+        const res = await fetch('/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        const data = await res.json();
+        clearInterval(stepTimer);
+        loader.classList.remove('visible');
+        analyzeBtn.disabled = false;
+
+        if (!res.ok || data.error) {
+          showError(data.error || 'Unknown error occurred.');
+          return;
+        }
+
+        showResults(data);
+      } catch (err) {
+        clearInterval(stepTimer);
+        loader.classList.remove('visible');
+        analyzeBtn.disabled = false;
+        showError('Network error. Make sure the Flask server is running.');
+      }
+    }
+
+    function mediaTypeLabel(type) {
+      if (type === 'GraphVideo') return { label: '🎬 Reel / Video', cls: 'badge-video' };
+      if (type === 'GraphSidecar') return { label: '🖼️ Carousel Post', cls: 'badge-carousel' };
+      return { label: '📸 Photo Post', cls: 'badge-image' };
+    }
+
+    function showResults(data) {
+      const badge = mediaTypeLabel(data.media_type);
+
+      let html = `
+        <!-- Media type -->
+        <div class="result-card">
+          <div class="card-header">
+            <div class="card-icon icon-type">📌</div>
+            <span class="card-title">Media Type</span>
+          </div>
+          <div class="card-body">
+            <span class="type-badge ${badge.cls}">${badge.label}</span>
+          </div>
+        </div>
+
+        <!-- Caption -->
+        <div class="result-card">
+          <div class="card-header">
+            <div class="card-icon icon-caption">💬</div>
+            <span class="card-title">Caption</span>
+          </div>
+          <div class="card-body">
+            <p class="caption-text">${escapeHtml(data.caption)}</p>
+          </div>
+        </div>
+      `;
+
+      if (data.is_reel && data.transcript !== null) {
+        html += `
+          <div class="result-card">
+            <div class="card-header">
+              <div class="card-icon icon-reel">🎙️</div>
+              <span class="card-title">Audio Transcript</span>
+            </div>
+            <div class="card-body">
+              <p class="transcript-text">${escapeHtml(data.transcript)}</p>
+            </div>
+          </div>
+        `;
+      }
+
+      results.innerHTML = html;
+    }
+
+    function showError(msg) {
+      results.innerHTML = `
+        <div class="error-card">
+          <span class="error-icon">⚠️</span>
+          <div>
+            <div class="error-title">Error</div>
+            <div class="error-msg">${escapeHtml(msg)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
